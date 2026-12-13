@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
-"""Read, check and safely edit Notes/Backlog/Backlog for Agents.md.
+"""Read, check and safely edit Notes/Agent Board/Agent Board.md.
 
 Every edit re-reads the file, changes only the task it names, keeps every
 other byte as it was, and refuses to write if the file changed between the
 read and the write (another agent, or Obsidian saving a stale buffer).
 
 Usage:
-    backlog.py list
-    backlog.py check [--agent NAME]
-    backlog.py add TITLE --project P --prompt T --acceptance T --impact T [--cost T] [--depends T] [--priority T]
-    backlog.py claim TITLE --agent NAME
-    backlog.py log TITLE TEXT [--open | --blocked]
-    backlog.py tick TITLE TEXT
-    backlog.py move TITLE BUCKET
-    backlog.py done TITLE [--force]
+    board.py list
+    board.py check [--agent NAME]
+    board.py add TITLE --project P --prompt T --acceptance T --impact T [--cost T] [--depends T] [--priority T]
+    board.py claim TITLE --agent NAME
+    board.py log TITLE TEXT [--open | --blocked]
+    board.py tick TITLE TEXT
+    board.py move TITLE BUCKET
+    board.py done TITLE [--force]
 
-TITLE and TEXT match case-insensitively on a fragment; a fragment that
-matches more than one task or item is refused. Add --dry-run to see the diff
-without writing, and --file PATH to use another backlog file.
+TITLE and TEXT match case-insensitively on a fragment. An exact match wins;
+otherwise a fragment that matches more than one task or item is refused.
+Add --dry-run to see the diff without writing, and --file PATH to use
+another board file; both work before or after the command.
 """
 
 import argparse
 import difflib
 import os
 import re
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -31,25 +33,44 @@ from pathlib import Path
 BUCKETS = ["In Progress", "Blocked", "Backlog", "Done"]
 FIELDS = ["Project", "Agent", "Prompt", "Acceptance", "Expected impact", "Cost", "Depends on", "Priority"]
 REQUIRED = FIELDS[:6]
-DEFAULT = Path(__file__).resolve().parents[4] / "Notes" / "Backlog" / "Backlog for Agents.md"
+DEFAULT = Path(__file__).resolve().parents[4] / "Notes" / "Agent Board" / "Agent Board.md"
+OPEN_BOX = re.compile(r"\[[ \u00a0]\]")
 
 
 def norm(s):
     return " ".join(s.replace("\u00a0", " ").replace("\u202f", " ").split()).lower()
 
 
+def heading_starts(text, prefix, frontmatter=False):
+    """Offsets of lines starting with prefix, skipping YAML frontmatter and fenced code."""
+    out, pos, fence, front = [], 0, False, frontmatter and text.startswith("---\n")
+    for n, line in enumerate(text.splitlines(True)):
+        s = line.rstrip("\n")
+        if front:
+            front = not (n > 0 and s == "---")
+        elif s.lstrip().startswith("```"):
+            fence = not fence
+        elif not fence and line.startswith(prefix):
+            out.append(pos)
+        pos += len(line)
+    return out
+
+
+def cut(text, starts):
+    return [text[a:b] for a, b in zip(starts, starts[1:] + [len(text)])]
+
+
 class Board:
     """The file as exact text slices: preamble, then per bucket a header and its tasks."""
 
     def __init__(self, text):
-        self.text = text
-        parts = re.split(r"(?m)^(?=## )", text)
-        self.preamble = parts[0]  # everything before the first bucket (frontmatter, title); "" if none
+        starts = heading_starts(text, "## ", frontmatter=True)
+        self.preamble = text[:starts[0]] if starts else text
         self.buckets = []  # [name, head_text, [task_text, ...]]
-        for part in parts[1:]:
-            chunks = re.split(r"(?m)^(?=### )", part)
-            name = norm(chunks[0].splitlines()[0][3:])
-            self.buckets.append([name, chunks[0], chunks[1:]])
+        for part in cut(text, starts):
+            t = heading_starts(part, "### ")
+            head = part[:t[0]] if t else part
+            self.buckets.append([norm(head.splitlines()[0][3:]), head, cut(part, t)])
 
     def render(self):
         return self.preamble + "".join(h + "".join(ts) for _, h, ts in self.buckets)
@@ -58,7 +79,7 @@ class Board:
         for b in self.buckets:
             if b[0] == norm(name):
                 return b
-        sys.exit(f"no '## {name}' section in the backlog")
+        sys.exit(f"no '## {name}' section in the agent board")
 
     def tasks(self):
         for b in self.buckets:
@@ -67,24 +88,25 @@ class Board:
 
     def find(self, fragment):
         hits = [(b, i, t) for b, i, t in self.tasks() if norm(fragment) in norm(title(t))]
+        exact = [h for h in hits if norm(title(h[2])) == norm(fragment)]
+        if len(exact) == 1:
+            return exact[0]
         if len(hits) != 1:
             names = ", ".join(repr(title(t)) for _, _, t in hits) or "none"
-            sys.exit(f"'{fragment}' matches {len(hits)} tasks ({names}); use a longer fragment")
+            sys.exit(f"'{fragment}' matches {len(hits)} tasks ({names}); use a longer fragment or the full title")
         return hits[0]
 
-    def put(self, bucket, text, end=True):
-        ts = self.bucket(bucket)[2]
+    def put(self, bucket, text):
+        head = self.bucket(bucket)
+        ts = head[2]
         if ts and not ts[-1].endswith("\n\n"):
             ts[-1] = ts[-1].rstrip("\n") + "\n\n"
-        head = self.bucket(bucket)
         if not ts and not head[1].endswith("\n\n"):
             head[1] = head[1].rstrip("\n") + "\n\n"
         ts.append(text.rstrip("\n") + "\n\n")
 
     def move(self, b, i, to):
-        text = b[2].pop(i)
-        self.put(to, text)
-        return text
+        self.put(to, b[2].pop(i))
 
 
 def title(task):
@@ -102,12 +124,16 @@ def items(task):
     for n, line in enumerate(task.splitlines()):
         m = re.match(r"^\s*- \[( |x|X)\] (.*)$", line.replace("\u00a0", " "))
         if m:
-            out.append((n, m.group(1) != " ", m.group(2)))
+            out.append((n, m.group(1) != " ", m.group(2).strip()))
     return out
 
 
+def open_items(task):
+    return [x for _, done, x in items(task) if not done]
+
+
 def blocked_open(task):
-    return [t for _, done, t in items(task) if not done and t.startswith("BLOCKED:")]
+    return [x for x in open_items(task) if x.startswith("BLOCKED:")]
 
 
 def append_item(task, line):
@@ -130,11 +156,10 @@ def problems(board, agent=None):
                 say(f"missing field line '{f}'")
         if present != [f for f in FIELDS if f in present]:
             say("field lines out of order (" + ", ".join(present) + ")")
-        opened = [x for _, done, x in items(t) if not done]
-        blocked = blocked_open(t)
+        opened, blocked = open_items(t), blocked_open(t)
         if b[0] == "blocked" and not blocked:
-            say("in Blocked but no open BLOCKED: item; tick-through finished? move it to In Progress")
-        if b[0] in ("in progress", "done", "backlog") and blocked:
+            say("in Blocked but no open BLOCKED: item; move it to In Progress")
+        if b[0] != "blocked" and blocked:
             say(f"open BLOCKED: item outside Blocked: {blocked[0][:70]}")
         if b[0] == "done" and opened:
             say(f"in Done with {len(opened)} open item(s): {opened[0][:70]}")
@@ -148,55 +173,71 @@ def problems(board, agent=None):
     return out
 
 
-def save(path, before, mtime, board, dry):
+def save(path, raw, nl, mtime, before, board, dry):
     after = board.render()
     diff = "".join(difflib.unified_diff(before.splitlines(True), after.splitlines(True), str(path), str(path), n=1))
     if dry or not diff:
         print(diff or "no change")
         return
-    if os.stat(path).st_mtime_ns != mtime:
-        sys.exit("the backlog changed while this ran; nothing written. Run the command again.")
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".backlog-", suffix=".tmp")
-    with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-        f.write(after)
-    os.replace(tmp, path)
-    left = problems(Board(path.read_text(encoding="utf-8")))
+    data = (after.replace("\n", nl) if nl != "\n" else after).encode("utf-8")
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".agent-board-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, stat.S_IMODE(os.stat(path).st_mode))
+        if os.stat(path).st_mtime_ns != mtime or path.read_bytes() != raw:
+            sys.exit("the agent board changed while this ran; nothing written. Run the command again.")
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+    left = problems(Board(after))
     print(diff, end="")
     print("check:", "ok" if not left else f"{len(left)} problem(s); run `check`")
 
 
 def main(argv=None):
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--file", type=Path, default=argparse.SUPPRESS)
+    common.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS)
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     p.add_argument("--file", type=Path, default=DEFAULT)
     p.add_argument("--dry-run", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list")
-    c = sub.add_parser("check"); c.add_argument("--agent")
-    a = sub.add_parser("add"); a.add_argument("title")
+    new = lambda name: sub.add_parser(name, parents=[common])
+    new("list")
+    new("check").add_argument("--agent")
+    a = new("add"); a.add_argument("title")
     for f in ("project", "prompt", "acceptance", "impact"):
         a.add_argument(f"--{f}", required=True)
     a.add_argument("--cost", default="$0"); a.add_argument("--depends"); a.add_argument("--priority")
-    c = sub.add_parser("claim"); c.add_argument("title"); c.add_argument("--agent", required=True)
-    lg = sub.add_parser("log"); lg.add_argument("title"); lg.add_argument("text")
+    c = new("claim"); c.add_argument("title"); c.add_argument("--agent", required=True)
+    lg = new("log"); lg.add_argument("title"); lg.add_argument("text")
     g = lg.add_mutually_exclusive_group(); g.add_argument("--open", action="store_true"); g.add_argument("--blocked", action="store_true")
-    t = sub.add_parser("tick"); t.add_argument("title"); t.add_argument("text")
-    m = sub.add_parser("move"); m.add_argument("title"); m.add_argument("bucket", choices=BUCKETS)
-    d = sub.add_parser("done"); d.add_argument("title"); d.add_argument("--force", action="store_true")
+    t = new("tick"); t.add_argument("title"); t.add_argument("text")
+    m = new("move"); m.add_argument("title"); m.add_argument("bucket", choices=BUCKETS)
+    d = new("done"); d.add_argument("title"); d.add_argument("--force", action="store_true")
     a_ = p.parse_args(argv)
 
-    path = a_.file
+    for k, v in vars(a_).items():
+        if isinstance(v, str) and ("\n" in v or "\r" in v):
+            sys.exit(f"--{k.replace('_', '-')} has a line break; each value must be one line")
+
+    path = a_.file.resolve()
     if not path.is_file():
-        sys.exit(f"no backlog at {path}")
+        sys.exit(f"no agent board at {path}")
     mtime = os.stat(path).st_mtime_ns
-    before = path.read_text(encoding="utf-8")
+    raw = path.read_bytes()
+    text = raw.decode("utf-8")
+    nl = "\r\n" if "\r\n" in text else "\n"
+    before = text.replace("\r\n", "\n")
     board = Board(before)
 
     if a_.cmd == "list":
         for name, _, ts in board.buckets:
             print(f"## {name.title()} ({len(ts)})")
-            for t in ts:
-                opened = sum(1 for _, done, _x in items(t) if not done)
-                print(f"  - {title(t)} | agent: {field(t, 'Agent') or '-'} | open items: {opened}")
+            for task in ts:
+                print(f"  - {title(task)} | agent: {field(task, 'Agent') or '-'} | open items: {len(open_items(task))}")
         return 0
     if a_.cmd == "check":
         found = problems(board, a_.agent)
@@ -214,9 +255,14 @@ def main(argv=None):
     else:
         b, i, task = board.find(a_.title)
         if a_.cmd == "claim":
+            if b[0] == "done":
+                sys.exit(f"'{title(task)}' is in Done; move it out first if it needs more work")
             if field(task, "Agent"):
                 sys.exit(f"already claimed by {field(task, 'Agent')}")
-            b[2][i] = re.sub(r"(?m)^- \*\*Agent:\*\*.*$", f"- **Agent:** {a_.agent}", task, count=1)
+            new_task, n = re.subn(r"(?m)^-[ \u00a0]\*\*Agent:\*\*.*$", lambda _: f"- **Agent:** {a_.agent}", task, count=1)
+            if not n:
+                sys.exit(f"'{title(task)}' has no '- **Agent:**' line; add one, then claim it")
+            b[2][i] = new_task
             board.move(b, i, "In Progress")
         elif a_.cmd == "log":
             text = f"BLOCKED: {a_.text}" if a_.blocked else a_.text
@@ -225,10 +271,15 @@ def main(argv=None):
                 board.move(b, i, "Blocked")
         elif a_.cmd == "tick":
             hits = [(n, x) for n, done, x in items(task) if not done and norm(a_.text) in norm(x)]
+            exact = [h for h in hits if norm(h[1]) == norm(a_.text)]
+            if len(exact) == 1:
+                hits = exact
             if len(hits) != 1:
-                sys.exit(f"'{a_.text}' matches {len(hits)} open items in '{title(task)}'")
+                sys.exit(f"'{a_.text}' matches {len(hits)} open items in '{title(task)}'; use the item's full text")
             lines = task.splitlines(True)
-            lines[hits[0][0]] = lines[hits[0][0]].replace("[ ]", "[x]", 1)
+            lines[hits[0][0]], n = OPEN_BOX.subn("[x]", lines[hits[0][0]], count=1)
+            if not n:
+                sys.exit(f"could not tick '{hits[0][1]}'")
             b[2][i] = "".join(lines)
             if b[0] == "blocked" and not blocked_open(b[2][i]):
                 board.move(b, i, "In Progress")
@@ -236,13 +287,15 @@ def main(argv=None):
         elif a_.cmd == "move":
             if norm(a_.bucket) == b[0]:
                 sys.exit(f"already in {a_.bucket}")
+            if a_.bucket == "Done" and open_items(task):
+                sys.exit("open items left; use `done` (with --force if Acceptance is met anyway)")
             board.move(b, i, a_.bucket)
         elif a_.cmd == "done":
-            opened = [x for _, done, x in items(task) if not done]
+            opened = open_items(task)
             if opened and not a_.force:
                 sys.exit("open items left (tick them, or --force if Acceptance is met anyway):\n  " + "\n  ".join(opened))
             board.move(b, i, "Done")
-    save(path, before, mtime, board, a_.dry_run)
+    save(path, raw, nl, mtime, before, board, a_.dry_run)
     return 0
 
 

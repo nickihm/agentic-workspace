@@ -38,7 +38,7 @@ Email and meetings are where requests arrive and follow-ups get lost. Your agent
 
 ### Handing Work to Agents
 
-Give your agents a shared to-do list. Say "Add a task to the backlog: compare three hosting plans," and it lands at the bottom of one Backlog note, written so any agent can pick it up. Agents claim a task, log each step as they go, and move it to Blocked with a question for you when they need a decision. When you answer, the task moves back to In Progress. Open the note in Obsidian to see what every agent is working on, what's waiting on you, and what's done.
+Give your agents a shared to-do list. Say "Add a task to the agent board: compare three hosting plans," and it lands at the bottom of one Agent Board note, written so any agent can pick it up. Agents claim a task, log each step as they go, and move it to Blocked with a question for you when they need a decision. When you answer, the task moves back to In Progress. Open the note in Obsidian to see what every agent is working on, what's waiting on you, and what's done.
 
 ### Building Apps
 
@@ -69,8 +69,8 @@ workspace/
 │   │   ├── Long Term.md           # Calendar of weeks for big dates and goals
 │   │   ├── Top of Mind.md         # Where everything stands and what needs to be done
 │   │   └── Archive/               # Past weeks
-│   ├── Backlog/
-│   │   └── Backlog for Agents.md  # Tasks your agents claim, work and finish
+│   ├── Agent Board/
+│   │   └── Agent Board.md         # Tasks your agents claim, work and finish
 │   ├── Accounts/                  # Clients, employers, and organizations
 │   │   └── <Account>/
 │   │       ├── <Account>.md       # Overview, contacts, interaction log
@@ -99,4 +99,4 @@ You need Obsidian (free), an AI agent that can work with files on your computer 
 2. **Open it in Obsidian.** Choose **Open folder as vault**, and select the folder.
 3. **Open it in your agent.** Point your agent at the same folder.
 4. **Set it up.** Say, "Read AGENTS.md and help me set up this workspace." Your agent walks you through adding your accounts, projects, and areas.
-5. **Try it.** Say "Process my inbox," "Update top of mind," "What's on the backlog?" or "Prep me for my next meeting with Acme."
+5. **Try it.** Say "Process my inbox," "Update top of mind," "What's on the agent board?" or "Prep me for my next meeting with Acme."

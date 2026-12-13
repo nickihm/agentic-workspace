@@ -1,15 +1,15 @@
 ---
-type: Agent Backlog
-title: Backlog for Agents
-description: 'Sample agent backlog: tasks the user adds and agents claim, in In Progress, Blocked, Backlog and Done buckets, with progress checklists.'
+type: Agent Board
+title: Agent Board
+description: 'Sample agent board: tasks the user adds and agents claim, in In Progress, Blocked, Backlog and Done buckets, with progress checklists.'
 tags:
-- backlog
+- agent-board
 - agents
 ---
 
-# Backlog for Agents
+# Agent Board
 
-Tasks for your agents, in priority order. The rules are in [[Notes/Backlog/AGENTS|AGENTS.md]]. These four sample tasks show one task in each bucket; replace them with your own.
+Tasks for your agents, in priority order. The rules are in [[Notes/Agent Board/AGENTS|AGENTS.md]]. These four sample tasks show one task in each bucket; replace them with your own.
 
 ## In Progress
 

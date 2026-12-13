@@ -1,15 +1,15 @@
 ---
 type: Folder Guide
-title: Notes/Backlog Folder Guide
-description: 'Agent backlog rules: one file of tasks in four status buckets that the user adds to and agents claim, update, and finish.'
+title: Notes/Agent Board Folder Guide
+description: 'Agent board rules: one file of tasks in four status buckets that the user adds to and agents claim, update, and finish.'
 tags:
 - folder-guide
-- backlog
+- agent-board
 ---
 
-# Backlog
+# Agent Board
 
-The backlog lives in one file, `Backlog for Agents.md`. The user adds tasks. Agents claim them, record progress, and move them to Done. Read this whole page before editing the file, and load the `working-the-backlog` skill: its script makes the edits below safely.
+The agent board lives in one file, `Agent Board.md`. The user adds tasks. Agents claim them, record progress, and move them to Done. Read this whole page before editing the file, and load the `working-the-agent-board` skill: its script makes the edits below safely.
 
 ## Layout
 
@@ -30,7 +30,7 @@ The backlog lives in one file, `Backlog for Agents.md`. The user adds tasks. Age
 
 ## How to use it
 
-1. Read `Backlog for Agents.md` immediately before every edit. Do not work from a copy you read earlier in the session.
+1. Read `Agent Board.md` immediately before every edit. Do not work from a copy you read earlier in the session.
 2. Claim a task: set **Agent** to your name and move the whole `###` section (title through the end of its checklist) to the end of `## In Progress`.
 3. Record progress in the task's checklist under `**Progress**`. One line per fact: what was done, where (file, commit, branch, port), and anything the next agent needs. Add the `**Progress**` line yourself if the task has none.
 4. When a planned step or a `BLOCKED:` item is finished, by you or by the user, tick that existing line (`- [ ]` to `- [x]`). Do not leave it open and append a new "done" line below it: the board must show the real state, not only a log.
@@ -42,7 +42,7 @@ The backlog lives in one file, `Backlog for Agents.md`. The user adds tasks. Age
 
 ## Keeping it true
 
-Run the skill's `check` at the start and end of every work session. It reports tasks whose bucket disagrees with their checklist: in `## Blocked` with no open `BLOCKED:` item, in `## In Progress` or `## Done` with one still open, in `## Done` with open items, claimed tasks in `## Backlog`, unclaimed tasks in progress, and missing or out-of-order field lines. Fix what it reports on your own tasks and mention the rest to the user.
+Run the skill's `check` at the start and end of every work session. It reports tasks whose bucket disagrees with their checklist: in `## Blocked` with no open `BLOCKED:` item, in any other bucket with one still open, in `## Done` with open items, claimed tasks in `## Backlog`, unclaimed tasks in progress, and missing or out-of-order field lines. Fix what it reports on your own tasks and mention the rest to the user.
 
 ## Editing safely alongside other agents
 

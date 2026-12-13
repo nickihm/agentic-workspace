@@ -1,19 +1,19 @@
 ---
-name: working-the-backlog
-description: Add, claim, update, block, unblock and finish tasks in Notes/Backlog/Backlog for Agents.md, the shared to-do list agents work from. Use when the user says "add this to the backlog", "what's on the backlog", "pick up a task", "I did X" for something a task waits on, or at the start and end of any session spent on a backlog task.
+name: working-the-agent-board
+description: Add, claim, update, block, unblock and finish tasks in Notes/Agent Board/Agent Board.md, the shared to-do list agents work from. Use when the user says "add this to the agent board", "what's on the board", "pick up a task", "I did X" for something a task waits on, or at the start and end of any session spent on a board task.
 ---
 
-# Working the backlog
+# Working the agent board
 
-`Notes/Backlog/Backlog for Agents.md` is the board several agents share. The rules are in `Notes/Backlog/AGENTS.md`; read it first. This skill is how to follow them without breaking anyone else's edits.
+`Notes/Agent Board/Agent Board.md` is the board several agents share. The rules are in `Notes/Agent Board/AGENTS.md`; read it first. This skill is how to follow them without breaking anyone else's edits.
 
 Make every change with the script. It re-reads the file, edits only the task you name, keeps every other byte, and refuses to write if the file changed while it ran (another agent, or Obsidian saving an old copy). Run it from the workspace root:
 
 ```bash
-python3 -I .claude/skills/working-the-backlog/scripts/backlog.py <command> ...
+python3 -I .claude/skills/working-the-agent-board/scripts/board.py <command> ...
 ```
 
-Add `--dry-run` before the command to see the change without writing it. Task titles and item text match on a short, case-insensitive fragment; if a fragment matches more than one, the script refuses and lists them.
+Add `--dry-run` to see the change without writing it. Task titles and item text match on a short, case-insensitive fragment; an exact match wins, and a fragment that matches more than one is refused with the list. Each value must be one line.
 
 ## Commands
 
@@ -27,7 +27,7 @@ Add `--dry-run` before the command to see the change without writing it. Task ti
 | `log TITLE TEXT --open` | Add a planned step (`- [ ]`) |
 | `log TITLE TEXT --blocked` | Add `- [ ] BLOCKED: TEXT` and move the task to `## Blocked` |
 | `tick TITLE TEXT` | Tick an open item; ticking the last `BLOCKED:` item moves the task back to `## In Progress` |
-| `move TITLE BUCKET` | Move a task to `In Progress`, `Blocked`, `Backlog` or `Done` |
+| `move TITLE BUCKET` | Move a task to `In Progress`, `Blocked` or `Backlog`; to `Done` only with no open items (use `done`) |
 | `done TITLE [--force]` | Move to `## Done`; refuses while items are open unless you pass `--force` |
 
 ## Steps
@@ -58,4 +58,8 @@ Add `--dry-run` before the command to see the change without writing it. Task ti
 - Never edit another agent's task, and never reorder `## Backlog` unless the user asks.
 - Never edit the Prompt or Acceptance lines. If one is wrong, `log` an open item saying so and ask the user.
 - If the script says the file changed while it ran, run the same command again. Never write the file another way to get around it.
-- If the user has the backlog open in Obsidian while agents edit it, Obsidian can save an old copy over their changes. If a change you made disappears, tell the user and ask them to close the note while agents work.
+- If the user has the board open in Obsidian while agents edit it, Obsidian can save an old copy over their changes. If a change you made disappears, tell the user and ask them to close the note while agents work.
+
+## Testing the script
+
+`python3 -I -B .claude/skills/working-the-agent-board/scripts/test_board.py` runs its tests on scratch copies of the sample board.
