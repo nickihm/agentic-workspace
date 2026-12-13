@@ -20,6 +20,7 @@ The knowledge base. An Obsidian vault organized by the PARA method: Projects, Ar
   - `Calendars.md` — the calendars to read and your working hours, for `weekly-calendar-sync` and `prioritizing-tasks`.
   - `Important Email.md` — your email addresses, senders to ignore, and the last scan time, for `collect-email-important`.
   - `Archive/` — finished week files and past `Long Term.md` rows, moved here by `archive-week`.
+- `Backlog/` — `Backlog for Agents.md`, the shared list of tasks your agents claim, update and finish, in four buckets: In Progress, Blocked, Backlog, Done. Its `AGENTS.md` holds the rules; edit it with the `working-the-backlog` skill.
 - `Accounts/` — one folder per client, employer, or organization, named after it. Each has a note with the same name (overview, locations, contacts, projects, interaction log), an `Assets/` folder, and one subfolder per project. Finished accounts move to `Accounts/Archive/`.
 - `Projects/` — work with a goal and an end date that is not tied to one account. One folder per project with a note of the same name (overview, goal, timeline, status, todos, log) and an `Assets/` folder.
 - `Areas/` — ongoing responsibilities with no end date: health, finance, home, career. One folder per area with a note of the same name (overview, projects, interaction log) and an `Assets/` folder, like an account.
@@ -52,7 +53,7 @@ tags:
 ---
 ```
 
-- `type` is required. Use one of: `Account`, `Project`, `Area`, `Week`, `Long Term Plan`, `Top of Mind`, `Newsletter Digest`, `Resource`, `Settings`, `Folder Guide`, `Email Sample`, `Message Sample`, `Architecture`, `Port Inventory`.
+- `type` is required. Use one of: `Account`, `Project`, `Area`, `Week`, `Long Term Plan`, `Top of Mind`, `Newsletter Digest`, `Resource`, `Settings`, `Folder Guide`, `Email Sample`, `Message Sample`, `Architecture`, `Port Inventory`, `Agent Backlog`.
 - `title` is the note's name. `description` is one sentence saying what the note is about, written with the names and terms someone would search for. `tags` is a list of lowercase words.
 - Optional: `resource`, a URL or ID for the thing the note describes (a website, a shared drive folder, a CRM record).
 - Keep the frontmatter when you edit a note. When you rewrite a note whole, carry it over and update `description` if the note's scope changed.
@@ -64,4 +65,5 @@ tags:
 2. Has an end date and an outcome: `Projects/`.
 3. Something you maintain indefinitely: `Areas/`.
 4. Reference you did not write or do not act on: `Resources/`.
-5. Not sure: `Daily/` in this week's file, and sort it later.
+5. Work for an agent to pick up and finish: a task in `Backlog/Backlog for Agents.md`, added with the `working-the-backlog` skill.
+6. Not sure: `Daily/` in this week's file, and sort it later.

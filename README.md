@@ -36,6 +36,10 @@ Your agent drafts the work, drawing on what your notes already say about the acc
 
 Email and meetings are where requests arrive and follow-ups get lost. Your agent reads your email for the questions, requests, and deadlines waiting on you, logs each conversation with the right account, project, or area, and marks it read. Before a meeting, it writes a recap, open items, and talking points into the meeting's notes. It drafts emails in your own voice and never sends anything without your approval. When you say "I sent the proposal," it checks the task off everywhere. It also turns your newsletters into a digest with one line per story and its link, and marks them read.
 
+### Handing Work to Agents
+
+Give your agents a shared to-do list. Say "Add a task to the backlog: compare three hosting plans," and it lands at the bottom of one Backlog note, written so any agent can pick it up. Agents claim a task, log each step as they go, and move it to Blocked with a question for you when they need a decision. When you answer, the task moves back to In Progress. Open the note in Obsidian to see what every agent is working on, what's waiting on you, and what's done.
+
 ### Building Apps
 
 Build small tools of your own with your agent. Each app gets its own folder and version history in the Apps folder. A large model designs each app and reviews every change, a smaller and cheaper model writes the code, and a QA agent tests it before anything is merged. A ports list records where each app runs so apps don't conflict.
@@ -65,6 +69,8 @@ workspace/
 │   │   ├── Long Term.md           # Calendar of weeks for big dates and goals
 │   │   ├── Top of Mind.md         # Where everything stands and what needs to be done
 │   │   └── Archive/               # Past weeks
+│   ├── Backlog/
+│   │   └── Backlog for Agents.md  # Tasks your agents claim, work and finish
 │   ├── Accounts/                  # Clients, employers, and organizations
 │   │   └── <Account>/
 │   │       ├── <Account>.md       # Overview, contacts, interaction log
@@ -93,4 +99,4 @@ You need Obsidian (free), an AI agent that can work with files on your computer 
 2. **Open it in Obsidian.** Choose **Open folder as vault**, and select the folder.
 3. **Open it in your agent.** Point your agent at the same folder.
 4. **Set it up.** Say, "Read AGENTS.md and help me set up this workspace." Your agent walks you through adding your accounts, projects, and areas.
-5. **Try it.** Say "Process my inbox," "Update top of mind," or "Prep me for my next meeting with Acme."
+5. **Try it.** Say "Process my inbox," "Update top of mind," "What's on the backlog?" or "Prep me for my next meeting with Acme."
