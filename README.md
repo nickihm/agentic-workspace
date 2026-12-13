@@ -40,6 +40,8 @@ Email and meetings are where requests arrive and follow-ups get lost. Your agent
 
 Give your agents a shared to-do list. Say "Add a task to the agent board: compare three hosting plans," and it lands at the bottom of one Agent Board note, written so any agent can pick it up. Agents claim a task, log each step as they go, and move it to Blocked with a question for you when they need a decision. When you answer, the task moves back to In Progress. Open the note in Obsidian to see what every agent is working on, what's waiting on you, and what's done.
 
+Run your agents on a loop to keep the work flowing. Schedule each one to wake up every few hours, check the board, and pick up where it left off. Tasks move forward while you're busy, and you only step in when an agent asks you something.
+
 ### Building Apps
 
 Build small tools of your own with your agent. Each app gets its own folder and version history in the Apps folder. A large model designs each app and reviews every change, a smaller and cheaper model writes the code, and a QA agent tests it before anything is merged. A ports list records where each app runs so apps don't conflict.
