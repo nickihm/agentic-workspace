@@ -244,6 +244,43 @@ class T(unittest.TestCase):
         self.assertEqual(run(self.f, "check"), (0, "ok: every bucket matches its checklists\n"))
         self.assertEqual(board.Board(t).render(), t)
 
+    # --- review round 2 fixes
+
+    def test_unicode_line_separators_refused_and_not_split(self):
+        before = self.f.read_text()
+        self.assertNotEqual(run(self.f, "log", "homepage", "ok\x85## Done\x85### Fake task")[0], 0)
+        self.assertNotEqual(self.add("Real\u2028## In Progress")[0], 0)
+        self.assertEqual(self.f.read_text(), before)
+        t = before.replace("- [ ] User review", "- [ ] User review\u2028### Not a task", 1)
+        self.f.write_text(t)
+        self.assertNotIn("Not a task", run(self.f, "list")[1])
+        self.assertEqual(board.Board(t).render(), t)
+
+    def test_nbsp_heading_and_tilde_fence(self):
+        t = self.f.read_text().replace("### Set up a weekly", "###\u00a0Set up a weekly")
+        t = t.replace("- [ ] User review", "- [ ] User review\n~~~\n## Fake\n~~~", 1)
+        self.f.write_text(t)
+        code, out = run(self.f, "list")
+        self.assertIn("## Backlog (1)", out)
+        self.assertNotIn("Fake", out)
+        self.assertEqual(run(self.f, "check")[0], 0)
+
+    def test_mixed_line_endings_kept(self):
+        raw = self.f.read_bytes().replace(b"# Agent Board\n", b"# Agent Board\r\n", 1)
+        self.f.write_bytes(raw)
+        self.assertEqual(run(self.f, "claim", "broken-link", "--agent", "carol")[0], 0)
+        new = self.f.read_bytes()
+        self.assertEqual(new.count(b"\r\n"), 1)
+        self.assertIn(b"carol", new)
+
+    def test_claiming_blocked_task_keeps_it_blocked(self):
+        t = self.f.read_text().replace("- **Agent:** researcher\n- **Prompt:** Compare", "- **Agent:**\n- **Prompt:** Compare")
+        self.f.write_text(t)
+        code, out = run(self.f, "claim", "hosting", "--agent", "carol")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(bucket_of(self.f.read_text(), "hosting"), "blocked")
+        self.assertEqual(run(self.f, "check")[0], 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

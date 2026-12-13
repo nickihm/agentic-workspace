@@ -41,16 +41,24 @@ def norm(s):
     return " ".join(s.replace("\u00a0", " ").replace("\u202f", " ").split()).lower()
 
 
-def heading_starts(text, prefix, frontmatter=False):
-    """Offsets of lines starting with prefix, skipping YAML frontmatter and fenced code."""
-    out, pos, fence, front = [], 0, False, frontmatter and text.startswith("---\n")
-    for n, line in enumerate(text.splitlines(True)):
-        s = line.rstrip("\n")
+def lines(text, keepends=False):
+    """Split on "\n" only, like Markdown and Obsidian (str.splitlines also splits on U+2028, NEL, ...)."""
+    out = [p for p in re.split(r"(?<=\n)", text) if p]
+    return out if keepends else [p[:-1] if p.endswith("\n") else p for p in out]
+
+
+def heading_starts(text, level, frontmatter=False):
+    """Offsets of level-N heading lines, skipping YAML frontmatter and fenced code."""
+    pat = re.compile("#" * level + "[ \u00a0]")
+    out, pos, fence, front = [], 0, "", frontmatter and text.startswith("---\n")
+    for n, line in enumerate(lines(text, True)):
+        s = line.rstrip("\r\n")
+        marker = s.lstrip()[:3]
         if front:
             front = not (n > 0 and s == "---")
-        elif s.lstrip().startswith("```"):
-            fence = not fence
-        elif not fence and line.startswith(prefix):
+        elif marker in ("```", "~~~") and (not fence or marker == fence):
+            fence = "" if fence else marker
+        elif not fence and pat.match(line):
             out.append(pos)
         pos += len(line)
     return out
@@ -64,13 +72,13 @@ class Board:
     """The file as exact text slices: preamble, then per bucket a header and its tasks."""
 
     def __init__(self, text):
-        starts = heading_starts(text, "## ", frontmatter=True)
+        starts = heading_starts(text, 2, frontmatter=True)
         self.preamble = text[:starts[0]] if starts else text
         self.buckets = []  # [name, head_text, [task_text, ...]]
         for part in cut(text, starts):
-            t = heading_starts(part, "### ")
+            t = heading_starts(part, 3)
             head = part[:t[0]] if t else part
-            self.buckets.append([norm(head.splitlines()[0][3:]), head, cut(part, t)])
+            self.buckets.append([norm(lines(head)[0][3:]), head, cut(part, t)])
 
     def render(self):
         return self.preamble + "".join(h + "".join(ts) for _, h, ts in self.buckets)
@@ -110,7 +118,7 @@ class Board:
 
 
 def title(task):
-    return task.splitlines()[0][4:].strip()
+    return lines(task)[0][4:].strip()
 
 
 def field(task, name):
@@ -121,7 +129,7 @@ def field(task, name):
 def items(task):
     """(line_index, checked, text) for every checklist item in the task."""
     out = []
-    for n, line in enumerate(task.splitlines()):
+    for n, line in enumerate(lines(task)):
         m = re.match(r"^\s*- \[( |x|X)\] (.*)$", line.replace("\u00a0", " "))
         if m:
             out.append((n, m.group(1) != " ", m.group(2).strip()))
@@ -220,7 +228,7 @@ def main(argv=None):
     a_ = p.parse_args(argv)
 
     for k, v in vars(a_).items():
-        if isinstance(v, str) and ("\n" in v or "\r" in v):
+        if isinstance(v, str) and v and v.splitlines() != [v]:
             sys.exit(f"--{k.replace('_', '-')} has a line break; each value must be one line")
 
     path = a_.file.resolve()
@@ -229,8 +237,8 @@ def main(argv=None):
     mtime = os.stat(path).st_mtime_ns
     raw = path.read_bytes()
     text = raw.decode("utf-8")
-    nl = "\r\n" if "\r\n" in text else "\n"
-    before = text.replace("\r\n", "\n")
+    nl = "\r\n" if "\n" in text and text.count("\r\n") == text.count("\n") else "\n"
+    before = text.replace("\r\n", "\n") if nl == "\r\n" else text  # mixed endings: keep every byte as is
     board = Board(before)
 
     if a_.cmd == "list":
@@ -247,11 +255,11 @@ def main(argv=None):
     if a_.cmd == "add":
         if any(norm(a_.title) == norm(title(t)) for _, _, t in board.tasks()):
             sys.exit(f"a task named '{a_.title}' already exists")
-        lines = [f"### {a_.title}", f"- **Project:** {a_.project}", "- **Agent:**", f"- **Prompt:** {a_.prompt}",
+        new_lines = [f"### {a_.title}", f"- **Project:** {a_.project}", "- **Agent:**", f"- **Prompt:** {a_.prompt}",
                  f"- **Acceptance:** {a_.acceptance}", f"- **Expected impact:** {a_.impact}", f"- **Cost:** {a_.cost}"]
-        lines += [f"- **Depends on:** {a_.depends}"] if a_.depends else []
-        lines += [f"- **Priority:** {a_.priority}"] if a_.priority else []
-        board.put("Backlog", "\n".join(lines))
+        new_lines += [f"- **Depends on:** {a_.depends}"] if a_.depends else []
+        new_lines += [f"- **Priority:** {a_.priority}"] if a_.priority else []
+        board.put("Backlog", "\n".join(new_lines))
     else:
         b, i, task = board.find(a_.title)
         if a_.cmd == "claim":
@@ -263,7 +271,10 @@ def main(argv=None):
             if not n:
                 sys.exit(f"'{title(task)}' has no '- **Agent:**' line; add one, then claim it")
             b[2][i] = new_task
-            board.move(b, i, "In Progress")
+            if b[0] == "blocked" and blocked_open(new_task):
+                print("claimed; it stays in Blocked until its BLOCKED: item is ticked")
+            else:
+                board.move(b, i, "In Progress")
         elif a_.cmd == "log":
             text = f"BLOCKED: {a_.text}" if a_.blocked else a_.text
             b[2][i] = append_item(task, f"- [{' ' if a_.open or a_.blocked else 'x'}] {text}")
@@ -276,11 +287,11 @@ def main(argv=None):
                 hits = exact
             if len(hits) != 1:
                 sys.exit(f"'{a_.text}' matches {len(hits)} open items in '{title(task)}'; use the item's full text")
-            lines = task.splitlines(True)
-            lines[hits[0][0]], n = OPEN_BOX.subn("[x]", lines[hits[0][0]], count=1)
+            parts = lines(task, True)
+            parts[hits[0][0]], n = OPEN_BOX.subn("[x]", parts[hits[0][0]], count=1)
             if not n:
                 sys.exit(f"could not tick '{hits[0][1]}'")
-            b[2][i] = "".join(lines)
+            b[2][i] = "".join(parts)
             if b[0] == "blocked" and not blocked_open(b[2][i]):
                 board.move(b, i, "In Progress")
                 print("last BLOCKED: item ticked; moved to In Progress")
