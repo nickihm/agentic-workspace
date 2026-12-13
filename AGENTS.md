@@ -26,6 +26,7 @@ workspace/
 ├── Inbox/             # Where screenshots and downloads land (set up by setup-inbox); not tracked
 ├── Notes/             # Knowledge base (PARA method, Obsidian markdown)
 │   ├── AGENTS.md      # Index of the knowledge base; read it before working in Notes/
+│   ├── Agent Board/   # Agent Board.md: tasks agents claim, update and finish
 │   ├── Daily/         # Weekly notes, Long Term.md, Top of Mind.md
 │   ├── Accounts/      # One folder per client, employer, or organization, each with an Assets/ folder
 │   ├── Projects/      # Work with an end date and an outcome, each with an Assets/ folder
@@ -48,6 +49,10 @@ The workspace root is a git repo. It tracks `AGENTS.md`, `.claude/`, `.obsidian/
 - Every markdown file starts with YAML frontmatter in the Open Knowledge Format (OKF), the format OpenWiki uses, so agents can find a note by its type and description without reading it. The fields and the types this workspace uses are in `Notes/AGENTS.md`. Repository `README.md` files are the exception, because GitHub would render the frontmatter as a table.
 - Every folder has an `AGENTS.md` that says what it holds and how to work in it. Read it before working in a folder, and add one to every folder you create (a new account, project, area, or resource topic).
 - Obsidian may write non-breaking spaces into files. When an exact-match edit fails, use a script instead of the editor.
+
+## Agent Board
+
+`Notes/Agent Board/Agent Board.md` is the shared list of work for agents: four buckets (`In Progress`, `Blocked`, `Backlog`, `Done`), one `###` section per task, priority by order. The user adds tasks; agents claim one, log progress in its checklist, and move it as its state changes. The rules are in `Notes/Agent Board/AGENTS.md`. Make every edit with the `working-the-agent-board` skill's script, which changes only your task and refuses to overwrite another agent's edit.
 
 ## Apps
 
@@ -98,6 +103,7 @@ Skills live in `.claude/skills/<name>/SKILL.md`. Load the matching skill before 
 | `building-apps` | Build or change an app in `Apps/`: architect designs (large model), developer builds (small or medium model), reviewer and QA check. |
 | `reviewing-changes` | Review a pull request, branch, or uncommitted changes in an app with the `pr-reviewer` agent (large model). |
 | `managing-branches` | Branch, commit, push, open, update, and merge pull requests. |
+| `working-the-agent-board` | Add, claim, update, block, unblock and finish tasks in `Notes/Agent Board/Agent Board.md`. Run its `check` at the start and end of a session. |
 
 Agents live in `.claude/agents/<name>.md`, each with its model set: `app-architect` and `pr-reviewer` use a large model, `app-developer` a medium one, and `qa-reviewer` a medium one.
 
@@ -119,7 +125,7 @@ Make only the requested changes and do not alter other functionality. Implement 
 
 ## Customizing this template
 
-1. Replace the sample content in `Notes/Accounts/`, `Notes/Areas/`, `Notes/Projects/`, and `Notes/Daily/` with your own.
+1. Replace the sample content in `Notes/Accounts/`, `Notes/Areas/`, `Notes/Projects/`, `Notes/Daily/`, and `Notes/Agent Board/Agent Board.md` with your own.
 2. Fill the Apps table above and `Apps/PORTS.md` as you add projects.
 3. Set the category columns in `Notes/Daily/Long Term.md` to your own life areas and extend the table with `.claude/skills/archive-week/scripts/long_term_rows.py`.
 4. Create `Notes/Daily/Calendars.md` if you use `weekly-calendar-sync` or `prioritizing-tasks`, and `Notes/Daily/Important Email.md` if you use `collect-email-important`. Each skill offers to create its file on first run.
